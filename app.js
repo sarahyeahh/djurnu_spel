@@ -13,12 +13,12 @@ const GENES={
 };
 const FN=["Saga","Molly","Nala","Tindra","Luna","Stina","Fia","Bella","Ruda","Pippi","Kajsa","Maja","Vilda","Tussan","Smulan","Ella"];
 const MN=["Murre","Måns","Pelle","Tiger","Simba","Nisse","Gosse","Charlie","Sixten","Totte","Zorro","Edvard","Albin","Sotis","Max"];
-let S={ps:{},pend:[],chk:{},gone:{},disc:{},bd:{},lim:12,mkm:false,mk:{},rel:false,proj:[],col:"",favO:false,log:[],finds:[],note:null,fc:"",tt:"",tc:"",tip:null,cats:[],n:0,view:"list",sel:null,m:"",f:"",litter:[],q:"",sex:"",type:"",sort:"age",pics:true,genes:false,reset:false};
+let S={seenFaq:false,ps:{},pend:[],chk:{},gone:{},disc:{},bd:{},lim:12,mkm:false,mk:{},rel:false,proj:[],col:"",favO:false,log:[],finds:[],note:null,fc:"",tt:"",tc:"",tip:null,cats:[],n:0,view:"list",sel:null,m:"",f:"",litter:[],q:"",sex:"",type:"",sort:"age",pics:true,genes:false,reset:false};
 let IMG={},MASK=null,OUT=null;
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function save(){try{localStorage.setItem("djurnu-prototyp-v1",JSON.stringify({cats:S.cats,n:S.n,log:S.log,proj:S.proj,pend:S.pend,gone:S.gone,disc:S.disc,bd:S.bd}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem("djurnu-prototyp-v1")||"null");if(d&&d.cats&&d.cats.length){S.cats=d.cats;S.n=d.n;S.log=d.log||[];S.proj=d.proj||[];S.pend=d.pend||[];S.gone=d.gone||{};S.disc=d.disc||{};S.bd=d.bd||{};S.cats.forEach(c=>{for(const k in GENES)if(!c.g[k])c.g[k]=[randAllele(k),randAllele(k)]});S.cats.forEach(record);return true}}catch(e){}return false}
+function save(){try{localStorage.setItem("djurnu-prototyp-v1",JSON.stringify({cats:S.cats,n:S.n,log:S.log,proj:S.proj,pend:S.pend,gone:S.gone,disc:S.disc,bd:S.bd,faq:S.seenFaq}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem("djurnu-prototyp-v1")||"null");if(d&&d.cats&&d.cats.length){S.cats=d.cats;S.n=d.n;S.log=d.log||[];S.proj=d.proj||[];S.pend=d.pend||[];S.gone=d.gone||{};S.disc=d.disc||{};S.bd=d.bd||{};S.seenFaq=d.faq!==undefined?d.faq:true;S.cats.forEach(c=>{for(const k in GENES)if(!c.g[k])c.g[k]=[randAllele(k),randAllele(k)]});S.cats.forEach(record);return true}}catch(e){}return false}
 const byId=id=>S.cats.find(c=>c.id===id);
 
 /* Genetik */
@@ -127,8 +127,10 @@ INFO.S2=INFO.S1;INFO.T2=INFO.T1;INFO.N2=INFO.N1;INFO.N3=INFO.N1;
 const nm=c=>esc(c.name);
 const sexTxt=c=>c.sex==="female"?"Tjej":"Kille";
 const desc=c=>{const p=pheno(c);return p.type+", "+p.color};
-function nav(){document.getElementById("nav").innerHTML=[["list","Mina katter"],["mate","Para"+(S.pend.length?" ("+S.pend.length+" väntar)":"")],["find","Avelspartner"],["proj","Projekt"],["book","Upptäckarbok"],["log","Dagbok"],["faq","Så funkar det"]].map(([v,t])=>`<button data-a="view" data-v="${v}" class="${S.view===v?"on":""}">${t}</button>`).join("")+
- `<button data-a="add">Lägg till slumpkatt</button>`}
+function nav(){
+ const tabs=[["list","Mina katter"],["mate","Para"+(S.pend.length?" ("+S.pend.length+" väntar)":"")],["find","Avelspartner"],["proj","Projekt"],["book","Upptäckarbok"],["log","Dagbok"]].map(([v,x])=>`<button data-a="view" data-v="${v}" class="${S.view===v?"on":""}">${x}</button>`).join("");
+ document.getElementById("nav").innerHTML=`<div class="tabs">${tabs}</div><div class="acts"><button class="help${S.view==="faq"?" on":""}" data-a="view" data-v="faq">? Så funkar det</button><button class="add" data-a="add">+ Ny slumpkatt</button></div>`}
+function helpBanner(){return !S.seenFaq&&S.view!=="faq"?`<div class="box" style="background:#d9ebff;border-color:#1a5fb4"><b>Ny här?</b> Börja med <span class="lnk" data-a="view" data-v="faq">Så funkar det</span>. <span class="lnk" data-a="hideHelp">Dölj</span></div>`:""}
 function banner(){if(S.note&&!S.note.id)return `<div class="box" style="background:#fff3b0;border-color:#d9b400"><b>${esc(S.note.text)}</b></div>`;const c=S.note&&byId(S.note.id);return c?`<div class="box" style="background:#fff3b0;border-color:#d9b400"><div class="cat" data-a="open" data-id="${c.id}"><img src="${pic(c)}" alt=""><div><b>${esc(S.note.text)}</b><br>Tryck för att se katten.</div></div></div>`:""}
 function found(){return S.disc}
 function record(c){const p=pheno(c),k=p.color+"|"+p.type;
@@ -216,7 +218,7 @@ function render(){nav();const m=document.getElementById("main");let h;
  else if(S.view==="faq")h=faqView();
  else if(S.view==="backup")h=backupView();
  else h=catView(byId(S.sel));
- m.innerHTML=banner()+h;S.cel=false;if(S.view==="list")fill();
+ m.innerHTML=helpBanner()+banner()+h;S.cel=false;if(S.view==="list")fill();
 }
 function opt(v,t,cur){return `<option value="${v}"${cur===v?" selected":""}>${t}</option>`}
 function listView(){return `<div class="box"><div class="row">
@@ -292,7 +294,7 @@ function catView(c){
 
 document.addEventListener("click",e=>{
  const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a,id=t.dataset.id;
- if(a==="view"){S.view=t.dataset.v;S.reset=false;S.note=null;S.rel=false;S.bkmsg="";S.bkc=false}
+ if(a==="view"){if(t.dataset.v==="faq"){S.seenFaq=true;save()}S.view=t.dataset.v;S.reset=false;S.note=null;S.rel=false;S.bkmsg="";S.bkc=false}
  else if(a==="open"){S.note=null;S.rel=false;S.sel=id;S.view="cat";window.scrollTo(0,0)}
  else if(a==="add"){if(S.cats.length>=MAX){S.note={text:"Du har inga lediga platser. Släpp några katter först."}}else{const c=founder(Math.random()<.5?"female":"male");S.cats.push(c);record(c);S.note={id:c.id,text:"En ny katt dök upp: "+c.name+" ("+desc(c)+")"};save()}window.scrollTo(0,0)}
  else if(a==="more")S.lim+=12;
@@ -318,6 +320,7 @@ document.addEventListener("click",e=>{
    S.cats.forEach(c=>{for(const k in GENES)if(!c.g[k])c.g[k]=[randAllele(k),randAllele(k)]});S.cats.forEach(record);
    IMG={};S.chk={};S.mk={};S.m="";S.f="";S.fc="";S.bi="";S.bkc=false;S.bkmsg="Dina katter är återställda.";save()}
   catch(e){S.bkc=false;S.bkmsg="Koden gick inte att läsa. Kontrollera att du kopierat hela koden."}}}
+ else if(a==="hideHelp"){S.seenFaq=true;save()}
  else if(a==="findFor"){S.fc=id;S.view="find"}
  else if(a==="pair"){const c=byId(S.fc),p=byId(id);if(c.sex==="female"){S.m=c.id;S.f=p.id}else{S.f=c.id;S.m=p.id}S.view="mate"}
  else if(a==="tip")S.tip=S.tip===t.dataset.k?null:t.dataset.k;
