@@ -20,7 +20,7 @@ const GENES={
 };
 const FN=["Saga","Molly","Nala","Tindra","Luna","Stina","Fia","Bella","Ruda","Pippi","Kajsa","Maja","Vilda","Tussan","Smulan","Ella"];
 const MN=["Murre","Måns","Pelle","Tiger","Simba","Nisse","Gosse","Charlie","Sixten","Totte","Zorro","Edvard","Albin","Sotis","Max"];
-let S={pit:{s:0,v:0},seenFaq:false,ps:{},pend:[],chk:{},gone:{},disc:{},bd:{},lim:12,mkm:false,mk:{},rel:false,proj:[],col:"",favO:false,log:[],finds:[],note:null,fc:"",tt:"",tc:"",tip:null,cats:[],n:0,view:"list",sel:null,m:"",f:"",litter:[],q:"",sex:"",type:"",sort:"age",pics:true,genes:false,reset:false};
+let S={at:{name:"",sex:"female",col:"röd",mark:"blå",pat:"T",size:2,dens:2,paws:false,tip:false},artc:false,pit:{s:0,v:0},seenFaq:false,ps:{},pend:[],chk:{},gone:{},disc:{},bd:{},lim:12,mkm:false,mk:{},rel:false,proj:[],col:"",favO:false,log:[],finds:[],note:null,fc:"",tt:"",tc:"",tip:null,cats:[],n:0,view:"list",sel:null,m:"",f:"",litter:[],q:"",sex:"",type:"",sort:"age",pics:true,genes:false,reset:false};
 let IMG={},MASK=null,OUT=null;
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
@@ -205,7 +205,7 @@ function badges(){
  g.push(["Alla fyra mönster",best===4,"Ha alla fyra mönster i samma färg ("+best+" av 4)."]);
  const nb=Object.values(D).filter(v=>v==="b").length,nd=Object.keys(D).length;
  [[10,"I"],[25,"II"],[50,"III"]].forEach(a=>g.push(["Genetikern "+a[1],nb>=a[0],"Avla fram "+a[0]+" olika kombinationer av färg och mönster ("+Math.min(nb,a[0])+" av "+a[0]+")."]));
- g.push(["Hela boken",nd>=56,"Upptäck alla 56 utseenden ("+nd+" av 56)."],["Dolda skillnader",!!S.bd.twins,"Ha två katter som ser exakt likadana ut men har olika gener."]);
+ g.push(["Konstnären",artUnlocked()||!!S.bd.artcat,"Avla fram alla 56 utseenden ("+nb+" av 56)."],["Hela boken",nd>=56,"Upptäck alla 56 utseenden ("+nd+" av 56)."],["Dolda skillnader",!!S.bd.twins,"Ha två katter som ser exakt likadana ut men har olika gener."]);
  for(const n of ["Findus","Katten Jansson"])g.push([S.bd[n]?"Legend: "+n:"Hemligt märke",!!S.bd[n],"Något mycket, mycket sällsynt."]);
  for(const n of ["Guldkatten","Månkatten"])if(S.bd[n])g.push(["Legend: "+n,true,""]);
  k.push(["Regnbågsfamiljen",!!S.bd.kRegn,"En kull med minst 4 olika färger."],["Mönsterlotteriet",!!S.bd.kLott,"En kull där alla fyra mönster finns."],["Fyrtal",!!S.bd.kFyr,"En kull med fyra ungar med exakt samma utseende."],["En av varje",!!S.bd.kEn,"En kull med fyra ungar i samma färg men olika mönster."],["Den perfekta blandningen",!!S.bd.kPerf,"En kull där alla ungar har olika färg och mönster."]);
@@ -215,12 +215,13 @@ function badges(){
  return {g,k,s,j}}
 function bookView(){const f=found(),types=["Enfärgad","Tvåfärgad","Randig","Fläckig"];
  const n=Object.keys(f).length,b=Object.values(f).filter(v=>v==="b").length,sw={helsvart:"#000",helvit:"#fff"};
- const book=`<div class="box" style="border:3px solid #2f6b9e"><h2 class="hd hd-book">Upptäckarbok</h2><p class="small"><span style="border:2px dashed #d9a400;background:#fff8d6;padding:1px 6px">Upptäckt</span> du har haft en katt med utseendet. <span style="border:3px solid #2e8b2e;background:#dff3d8;padding:1px 6px"><b>Bekräftad</b></span> du har avlat fram en kattunge med utseendet. Grå siluett: ännu inte funnen. Hittills ${n} av 56 upptäckta och ${b} bekräftade.</p>
- <div style="overflow-x:auto"><table><tr><th>Färg</th>${types.map(x=>`<th>${x}</th>`).join("")}</tr>${ALLC().map(c=>`<tr><td><span style="display:inline-block;width:12px;height:12px;background:${sw[c]||PAL[c]};border:1px solid #000"></span> ${c}</td>${types.map(x=>{const s=f[c+"|"+x];const st=s==="b"?"border:3px solid #2e8b2e;background:#dff3d8":s==="u"?"border:2px dashed #d9a400;background:#fff8d6":"border:2px solid #c9c9c9;background:#eee";
+ const book=`<div class="box" style="border:3px solid #2f6b9e"><h2 class="hd hd-book">Upptäckarbok${n>=56?" <span style=\"color:#ffd95a\">★</span>":""}</h2><p class="small"><span style="border:2px dashed #d9a400;background:#fff8d6;padding:1px 6px">Upptäckt</span> du har haft en katt med utseendet. <span style="border:3px solid #2e8b2e;background:#dff3d8;padding:1px 6px"><b>Bekräftad</b></span> du har avlat fram en kattunge med utseendet. Grå siluett: ännu inte funnen. Hittills ${n} av 56 upptäckta och ${b} bekräftade.</p>
+ <div style="overflow-x:auto"><table><tr><th>Färg</th>${types.map(x=>`<th>${x}${ALLC().every(c=>f[c+"|"+x])?" <span style=\"color:#d9a400\">★</span>":""}</th>`).join("")}</tr>${ALLC().map(c=>`<tr><td><span style="display:inline-block;width:12px;height:12px;background:${sw[c]||PAL[c]};border:1px solid #000"></span> ${c}${types.every(x=>f[c+"|"+x])?" <span style=\"color:#d9a400\">★</span>":""}</td>${types.map(x=>{const s=f[c+"|"+x];const st=s==="b"?"border:3px solid #2e8b2e;background:#dff3d8":s==="u"?"border:2px dashed #d9a400;background:#fff8d6":"border:2px solid #c9c9c9;background:#eee";
   return `<td style="${st};text-align:center;padding:3px"><img src="${s?repPic(c,x):silPic()}" style="width:80px;height:auto;display:block;margin:0 auto" alt=""><div class="small">${s==="b"?"<b>Bekräftad</b>":s==="u"?"Upptäckt":"Okänd"}</div></td>`}).join("")}</tr>`).join("")}</table></div></div>`;
  const B=badges(),gr=l=>`<div class="badges">${l.map(x=>`<div class="badge${x[1]?" got":""}"><b>${x[0]}</b><br><span class="small">${x[1]?"Uppnått!":x[2]}</span></div>`).join("")}</div>`;
  const bad=`<div class="box" style="border:3px solid #b8860b"><h2 class="hd hd-badge">Märken</h2><h3 class="sub">Katter och genetik</h3>${gr(B.g)}<h3 class="sub">Kullar</h3>${gr(B.k)}<h3 class="sub">Överraskningar</h3>${gr(B.s)}${XM||B.j.some(x=>x[1])?`<h3 class="sub">Jul</h3>${gr(B.j)}`:""}</div>`;
- return book+bad+logView()}
+ const artBox=S.bd.artcat?"":artUnlocked()?`<div class="box art"><b>Konstnärens atelje är öppet!</b> Du har avlat fram alla utseenden. Som belöning får du designa en egen katt. <button class="btn" data-a="view" data-v="atelje">Öppna ateljén</button></div>`:"";
+ return artBox+book+bad+logView()}
 const pmatch=(p,c)=>(!p.tt||pheno(c).type===p.tt)&&(!p.tc||pheno(c).color===p.tc);
 function projCard(p){
  const goal=[p.tc,p.tt&&p.tt.toLowerCase()].filter(Boolean).join(", ")||"inget särskilt mål";
@@ -242,6 +243,22 @@ function backupView(){return `<div class="box"><h2 style="margin-top:0">Säkerhe
  <p><b>Återställ</b></p><textarea id="bi" rows="5" style="width:100%" placeholder="Klistra in koden här">${esc(S.bi||"")}</textarea>
  <p><button class="btn" data-a="bkImport">${S.bkc?"Säker? Det ersätter alla dina nuvarande katter":"Återställ från kod"}</button></p>
  <div><b>${esc(S.bkmsg||"")}</b></div></div>`}
+const artUnlocked=()=>FORCE==="#konstnar"||Object.values(S.disc).filter(v=>v==="b").length>=56;
+function artGenes(a,real){
+ const order=GENES.P.a,i=order.indexOf(a.pat),rnd=x=>x[real?Math.floor(Math.random()*x.length):0],p2=rnd(order.slice(i));
+ const pair=(n,hi,lo)=>n>=2?[hi,hi]:n===1?[hi,lo]:[lo,lo],sz=+a.size,de=+a.dens;
+ const dom=on=>on?["W",real&&Math.random()<.5?"W":"o"]:["o","o"];
+ return {H:[a.col,a.col],K:[a.mark,a.mark],P:[a.pat,p2],S1:pair(Math.min(2,sz),"g","k"),S2:pair(Math.max(0,sz-2),"g","k"),T1:pair(Math.min(2,de),"m","f"),T2:pair(Math.max(0,de-2),"m","f"),N1:["h","l"],N2:["h","l"],N3:["h","l"],Z:["n","n"],PW:dom(a.paws),TT:dom(a.tip)}}
+function ateljeView(){const a=S.at,o=(v,x,cur)=>`<option value="${v}"${String(cur)===String(v)?" selected":""}>${x}</option>`;
+ const cols=Object.keys(PAL),pv=draw({id:"artprev",g:artGenes(a,false),seed:4242,sex:a.sex,art:true}),num=(id,cur)=>`<select id="${id}">${[0,1,2,3,4].map(n=>o(n,n,cur)).join("")}</select>`;
+ return `<p><span class="lnk" data-a="view" data-v="book">&laquo; Tillbaka</span></p><div class="box art"><h2 style="margin-top:0">Konstnärens atelje</h2><p class="small">Designa din egen katt. Utseendet blir precis som du väljer, men de dolda anlagen slumpas. Du kan bara skapa en.</p>
+ <img class="big" src="${pv}" alt="">
+ <p>Namn: <input type="text" id="at_name" value="${esc(a.name)}" placeholder="Valfritt" size="12"> Kön: <select id="at_sex">${o("female","Tjej",a.sex)}${o("male","Kille",a.sex)}</select></p>
+ <p>Grundfärg: <select id="at_col">${cols.map(c=>o(c,c,a.col)).join("")}</select> Teckningsfärg: <select id="at_mark">${cols.map(c=>o(c,c,a.mark)).join("")}</select></p>
+ <p>Mönster: <select id="at_pat">${o("T","Randig",a.pat)}${o("M","Fläckig",a.pat)}${o("B","Tvåfärgad",a.pat)}${o("S","Enfärgad",a.pat)}</select></p>
+ <p>Storlek: ${num("at_size",a.size)} Täthet: ${num("at_dens",a.dens)} <span class="small">(0 till 4)</span></p>
+ <p><label><input type="checkbox" id="at_paws"${a.paws?" checked":""}> Strumpor</label> <label><input type="checkbox" id="at_tip"${a.tip?" checked":""}> Vit svansspets</label></p>
+ <p><button class="btn" data-a="artMake">${S.artc?"Säker? Du kan bara skapa en katt":"Skapa katten"}</button></p></div>`}
 function faqView(){const q=(a,b)=>`<details style="border-bottom:1px dotted var(--line);padding:6px 0"><summary style="cursor:pointer"><b>${a}</b></summary><p>${b}</p></details>`;
  return `<div class="box"><h2 style="margin-top:0">Så funkar det</h2>`+[
  q("Vad är det här?","En liten avelssida där du parar virtuella katter och ser hur färg och mönster ärvs. Målet är att upptäcka så många utseenden som möjligt: 14 färger gånger 4 mönster är 56."),
@@ -268,6 +285,7 @@ function render(){nav();const m=document.getElementById("main");let h;
  else if(S.view==="proj")h=projView();
  else if(S.view==="faq")h=faqView();
  else if(S.view==="backup")h=backupView();
+ else if(S.view==="atelje")h=ateljeView();
  else h=catView(byId(S.sel));
  m.innerHTML=helpBanner()+banner()+h;S.cel=false;if(S.view==="list")fill();
 }
@@ -277,13 +295,13 @@ function listView(){return `<div class="box"><div class="row">
  <label>Kön <select id="fs">${opt("","Alla",S.sex)}${opt("male","Kille",S.sex)}${opt("female","Tjej",S.sex)}</select></label>
  <label>Typ <select id="ft">${opt("","Alla",S.type)}${["Enfärgad","Tvåfärgad","Randig","Fläckig"].map(t=>opt(t,t.replace("ad","ade"),S.type)).join("")}</select></label>
  <label>Färg <select id="fcl">${opt("","Alla",S.col)}${[...new Set(S.cats.map(c=>pheno(c).color))].sort().map(x=>opt(x,x,S.col)).join("")}</select></label>
- <label>Sortering <select id="fo">${opt("age","Ålder",S.sort)}${opt("name","Namn",S.sort)}${opt("color","Färg",S.sort)}</select></label>
+ <label>Sortering <select id="fo">${opt("age","Ålder: äldst först",S.sort)}${opt("ageD","Ålder: yngst först",S.sort)}${opt("name","Namn",S.sort)}${opt("color","Färg",S.sort)}</select></label>
  <label><input type="checkbox" id="fv"${S.favO?" checked":""}> Bara favoriter</label>
  <label><input type="checkbox" id="fp"${S.pics?" checked":""}> Visa bild</label></div></div><div class="box" id="grid"></div>
  <div class="small">Alla katter sparas i din webbläsare. <span class="lnk" data-a="view" data-v="backup">Säkerhetskopia</span> &middot; <span class="lnk" data-a="reset">${S.reset?"Klicka igen för att radera alla och börja om":"Börja om"}</span></div>`}
 function vis(){
  const l=S.cats.filter(c=>(!S.q||c.name.toLowerCase().startsWith(S.q.toLowerCase()))&&(!S.sex||c.sex===S.sex)&&(!S.type||pheno(c).type===S.type)&&(!S.col||pheno(c).color===S.col)&&(!S.favO||c.fav));
- const cmp={age:(a,b)=>a.bornAt<b.bornAt?-1:1,name:(a,b)=>a.name.localeCompare(b.name,"sv"),color:(a,b)=>pheno(a).color.localeCompare(pheno(b).color,"sv")||a.name.localeCompare(b.name,"sv")};
+ const cmp={age:(a,b)=>a.bornAt<b.bornAt?-1:1,ageD:(a,b)=>a.bornAt<b.bornAt?1:-1,name:(a,b)=>a.name.localeCompare(b.name,"sv"),color:(a,b)=>pheno(a).color.localeCompare(pheno(b).color,"sv")||a.name.localeCompare(b.name,"sv")};
  return l.sort((a,b)=>(b.legend?1:0)-(a.legend?1:0)||cmp[S.sort](a,b));
 }
 function fill(){
@@ -294,7 +312,7 @@ function fill(){
  <p><button class="btn" data-a="mkmode">${S.mkm?"Klar med markering":"Markera flera"}</button>${S.mkm?` <button class="btn" data-a="mkall">Markera alla som visas</button> <button class="btn" data-a="relMk">${S.rel==="mk"?"Säker? Släpp "+mkn+" för alltid":"Släpp markerade ("+mkn+")"}</button>`:""}</p>`;
  h+=show.length?show.map(c=>{const p=pheno(c),tag=cnt[p.color+"|"+p.type]===1?` <span class="small">[Ensam i sitt slag]</span>`:"";
   const inner=`${S.pics?`<img src="${pic(c)}" alt="">`:""}<div><b>${c.fav?"★ ":""}${nm(c)}</b>${tag}${c.legend?" <span class=\"small\">[Legend]</span>":""}${p.prim?" <span class=\"small\"><b>["+pl(p)+"]</b></span>":""}${c.surp?" <span class=\"small\"><b>["+SURP[c.surp]+"]</b></span>":""}<br>${sexTxt(c)}<br>${desc(c)}</div>`;
-  return S.mkm?`<div class="cat${c.legend?" leg":""}"><input type="checkbox" id="sl_${c.id}"${S.mk[c.id]?" checked":""}>${inner}</div>`:`<div class="cat${c.legend?" leg":""}" data-a="open" data-id="${c.id}">${inner}</div>`}).join(""):"Inga katter matchar filtret.";
+  return S.mkm?`<div class="cat${c.legend?" leg":c.art?" art":""}"><input type="checkbox" id="sl_${c.id}"${S.mk[c.id]?" checked":""}>${inner}</div>`:`<div class="cat${c.legend?" leg":c.art?" art":""}" data-a="open" data-id="${c.id}">${inner}</div>`}).join(""):"Inga katter matchar filtret.";
  if(l.length>show.length)h+=`<p><button class="btn" data-a="more">Visa fler</button></p>`;
  document.getElementById("grid").innerHTML=h;
 }
@@ -334,8 +352,8 @@ function catView(c){
  if(!c)return "Katten hittades inte.";
  const kids=S.cats.filter(k=>k.motherId===c.id||k.fatherId===c.id);const p=pheno(c);
  return `<p><span class="lnk" data-a="view" data-v="list">&laquo; Tillbaka</span></p><div class="box">
- <img class="big${c.legend?" leg":""}" src="${pic(c)}" alt="">
- <h2>${nm(c)}${c.legend?" (Legend)":""}</h2><div class="row"><input type="text" id="rn" value="${esc(c.name)}"><button class="btn" data-a="rename" data-id="${c.id}">Byt namn</button></div>
+ <img class="big${c.legend?" leg":c.art?" art":""}" src="${pic(c)}" alt="">
+ <h2>${nm(c)}${c.legend?" (Legend)":c.art?" (Konstnärens katt)":""}</h2><div class="row"><input type="text" id="rn" value="${esc(c.name)}"><button class="btn" data-a="rename" data-id="${c.id}">Byt namn</button></div>
  <p>${sexTxt(c)}. Född ${c.bornAt.slice(0,10)}.<br>Färg: ${p.color}. Typ: ${p.type}.${p.prim?`<br><b>${pl(p)}: ${p.prim}</b>`:""}${p.paws||p.tip?`<br>Särdrag: ${[p.paws&&"strumpor",p.tip&&"vit svansspets"].filter(Boolean).join(", ")}`:""}${c.surp?`<br><b>Överraskning: ${SURP[c.surp]}</b>`:""}</p>
  <button class="btn" data-a="mateWith" data-id="${c.id}">Para den här katten</button> <button class="btn" data-a="findFor" data-id="${c.id}">Hitta partner</button> <button class="btn" data-a="fav" data-id="${c.id}">${c.fav?"Ta bort stjärna":"Markera med stjärna"}</button> <button class="btn" data-a="relOne" data-id="${c.id}">${S.rel===c.id?"Säker? Släpp för alltid":"Släpp katten"}</button>
  <p>Lägg i projekt: <select id="pj">${S.proj.length?S.proj.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join(""):"<option value=\"\">Inga projekt än</option>"}</select> <button class="btn" data-a="toProj" data-id="${c.id}">Lägg till</button></p>
@@ -364,6 +382,9 @@ document.addEventListener("click",e=>{
  else if(a==="projPair"){const pid=t.dataset.p,sl=Object.keys(S.ps[pid]||{}).filter(k=>S.ps[pid][k]).map(byId).filter(Boolean);
   const fm=sl.filter(c=>c.sex==="female"),ml=sl.filter(c=>c.sex==="male");
   if(fm.length!==1||ml.length!==1){S.note={text:"Markera exakt en tjej och en kille i projektet."}}else{S.m=fm[0].id;S.f=ml[0].id;S.view="mate"}}
+ else if(a==="artMake"){if(S.cats.length>=MAX){S.note={text:"Du har inga lediga platser. Släpp en katt först."}}
+  else if(!S.artc){S.artc=true}
+  else{const c=mk(S.at.sex,artGenes(S.at,true),null,null);c.art=true;if(S.at.name.trim())c.name=S.at.name.trim();S.cats.push(c);record(c);twinCheck();S.bd.artcat=true;S.artc=false;S.note={id:c.id,text:"Konstnärens katt är skapad!"};S.sel=c.id;S.view="cat";save()}}
  else if(a==="bkCopy"){const el=document.getElementById("bk");el.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}try{if(navigator.clipboard){navigator.clipboard.writeText(el.value).catch(()=>{});ok=true}}catch(e){}S.bkmsg=ok?"Koden är kopierad.":"Markera texten och kopiera den själv."}
  else if(a==="bkImport"){const v=(S.bi||"").trim();if(!v)return;
   if(!S.bkc){S.bkc=true;S.bkmsg=""}
@@ -395,6 +416,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{
  const i=e.target.id;
+ if(i.startsWith("at_")){const k=i.slice(3),el=e.target;S.at[k]=el.type==="checkbox"?el.checked:el.value;S.artc=false;render();return}
  if(i.startsWith("pc_")){const q=i.split("_");(S.ps[q[1]]=S.ps[q[1]]||{})[q[2]]=e.target.checked;return}
  if(i.startsWith("kp_")){S.chk[i.slice(3)]=e.target.checked;render();return}
  if(i.startsWith("sl_")){S.mk[i.slice(3)]=e.target.checked;S.rel=false;render();return}
