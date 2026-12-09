@@ -4,6 +4,8 @@ const FORCE=(location.hash||"").toLowerCase(),NOW=new Date();
 const XM=NOW.getMonth()===11||(NOW.getMonth()===0&&NOW.getDate()<=6)||FORCE==="#jul"||FORCE==="#julafton";
 const EVE=(NOW.getMonth()===11&&NOW.getDate()>=24&&NOW.getDate()<=26)||FORCE==="#julafton";
 const MAX=100;
+const SURP={olika:"olikögd katt",pixel:"pixelkatt",regn:"regnbågskatt",kam:"kameleont",pepp:"pepparkakskatt"};
+const hsl=(h,s,l)=>{const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return [f(0),f(8),f(4)]};
 const pl=p=>p.prim?(["röd","gul","blå"].includes(p.prim)?"Primärfärg":"Sekundärfärg"):"";
 const ALLC=()=>Object.keys(PAL).concat(["helsvart","helvit"]);
 const GENES={
@@ -13,6 +15,7 @@ const GENES={
  S1:{n:"Mönsterstorlek 1",a:["g","k"]},S2:{n:"Mönsterstorlek 2",a:["g","k"]},
  T1:{n:"Mönstertäthet 1",a:["m","f"]},T2:{n:"Mönstertäthet 2",a:["m","f"]},
  Z:{n:"Äkta färg",a:["s","v","n"]},
+ PW:{n:"Strumpor",a:["W","o"]},TT:{n:"Vit svansspets",a:["W","o"]},
  N1:{n:"Nyans 1",a:["h","l"]},N2:{n:"Nyans 2",a:["h","l"]},N3:{n:"Nyans 3",a:["h","l"]}
 };
 const FN=["Saga","Molly","Nala","Tindra","Luna","Stina","Fia","Bella","Ruda","Pippi","Kajsa","Maja","Vilda","Tussan","Smulan","Ella"];
@@ -47,13 +50,16 @@ function pheno(c){
  else if(look==="grå"){base=mark=[128,128,128];color="grå";special=true}
  else color=colName(base);
  if(color==="grå"&&!special){const l=(base[0]+base[1]+base[2])/3;base=base.map(v=>Math.round(l+(v-l)*.35))}
+ if(c.surp==="regn"){color="regnbåge";special=true}
+ else if(c.surp==="kam"){const h=(Date.now()/12)%360;base=hsl(h,.9,.5);mark=hsl((h+180)%360,.9,.4);color="kameleont";special=true}
+ else if(c.surp==="pepp"){base=[150,96,48];mark=[255,255,255];color="pepparkaka";special=true}
  const type={T:"Randig",M:"Fläckig",B:"Tvåfärgad",S:"Enfärgad"}[pat];
  if(c.legend){const L={"Findus":{b:[255,140,16],m:[255,140,16],p:"T",t:"Randig",s:2,d:2},"Katten Jansson":{b:[20,30,90],m:[255,210,40],p:"M",t:"Fläckig",s:3,d:3},"Guldkatten":{b:[212,175,55],m:[255,235,130],p:"S",t:"Enfärgad",s:2,d:2},"Månkatten":{b:[200,210,235],m:[140,150,200],p:"M",t:"Fläckig",s:2,d:3},"Santas little helper":{b:[214,40,40],m:[46,158,58],p:"B",t:"Tvåfärgad",s:2,d:2}}[c.legend];
   return {base:L.b,mark:L.m,pat:L.p,shade:3,size:L.s,dens:L.d,type:L.t,color:"legend",special:true,tb:null}}
  let prim=null;if(!special){const PP={"röd":[255,0,0],"gul":[255,255,0],"blå":[0,0,255],"orange":[255,128,0],"grön":[0,255,0],"lila":[128,0,255]};for(const n in PP)if(dist(base,PP[n])<=45&&shade>=2&&shade<=4)prim=n}
- return {base,mark,pat,shade,size,dens,type,color,special,tb,prim};
+ return {base,mark,pat,shade,size,dens,type,color,special,tb,prim,paws:(c.g.PW||[]).includes("W"),tip:(c.g.TT||[]).includes("W")};
 }
-function randAllele(g){const a=GENES[g].a;if(g==="Z")return"n";return a[Math.floor(Math.random()*a.length)]}
+function randAllele(g){const a=GENES[g].a;if(g==="Z")return"n";if(g==="PW"||g==="TT")return Math.random()<.2?"W":"o";return a[Math.floor(Math.random()*a.length)]}
 function founder(sex){const g={};for(const k in GENES)g[k]=[randAllele(k),randAllele(k)];return mk(sex,g,null,null)}
 function pickName(sex){const l=sex==="female"?FN:MN;const used=S.cats.map(c=>c.name).concat(S.pend.map(c=>c.name));const free=l.filter(n=>!used.includes(n));
  return free.length?free[Math.floor(Math.random()*free.length)]:l[Math.floor(Math.random()*l.length)]+" "+(S.n+1)}
@@ -119,11 +125,17 @@ let tt=ph.special?0:(ph.shade-3)/3*0.18;if(tt<0&&(ph.base[0]*.3+ph.base[1]*.59+p
   else if(L==="Guldkatten"){for(let i=0;i<45;i++)st(60+r()*500,10+r()*410,2+r()*7,"#fffbe0")}
   else{k.fillStyle="rgba(111,127,196,.35)";for(let i=0;i<28;i++){k.beginPath();k.arc(60+r()*500,10+r()*410,3+r()*11,0,7);k.fill()}}
  }
+if(c.surp==="regn"){const rc=["#ff2020","#ff8a10","#ffe600","#20d030","#10c8d0","#2050ff","#a030ff"];rc.forEach((col,i)=>{k.fillStyle=col;k.fillRect(0,i*62,640,63)})}
+ if(c.surp==="pepp"){k.strokeStyle="#fff";k.fillStyle="#fff";k.lineWidth=4;k.lineCap="round";
+  for(const x of [183,267,437,460]){k.beginPath();for(let i=0;i<5;i++)k.lineTo(x+(i%2?9:-9),325+i*14);k.stroke()}
+  for(let i=0;i<9;i++){k.beginPath();k.arc(160+r()*300,190+r()*100,4,0,7);k.fill()}}
+ if(ph.paws){k.fillStyle="#fff";for(const p of [[183,388],[267,384],[437,386],[460,384]]){k.beginPath();k.ellipse(p[0],p[1]-4,29,26,0,0,7);k.fill()}}
+ if(ph.tip){k.fillStyle="#fff";k.beginPath();k.ellipse(96,26,24,28,0,0,7);k.fill()}
  k.setTransform(1,0,0,1,0,0);k.globalCompositeOperation="destination-in";k.drawImage(MASK,0,0);
  ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);ctx.drawImage(L,0,0);
  const dk=(ph.base[0]*.3+ph.base[1]*.59+ph.base[2]*.11)<70;
  if(dk){ctx.fillStyle="#bdbdbd";ctx.beginPath();ctx.ellipse(473*s,152*s,27*s,19*s,0,0,7);ctx.fill();ctx.fillStyle="#f0d34a"}else ctx.fillStyle="#fff";
- for(const e of [[450,119],[497,119]]){ctx.beginPath();ctx.arc(e[0]*s,e[1]*s,13*s,0,7);ctx.fill()}
+ for(const [ei,e] of [[450,119],[497,119]].entries()){if(c.surp==="olika")ctx.fillStyle=ei?"#f0c030":"#3aa0ff";ctx.beginPath();ctx.arc(e[0]*s,e[1]*s,13*s,0,7);ctx.fill()}
  ctx.fillStyle="#f2b8c0";ctx.beginPath();ctx.arc(474*s,140*s,6*s,0,7);ctx.fill();
  ctx.globalCompositeOperation="multiply";ctx.drawImage(OUT,0,0);
  if(c.legend){ctx.globalCompositeOperation="source-over";ctx.fillStyle="#f2b800";for(let i=0;i<18;i++){const x=r()*W,y=r()*H,z=(5+r()*9)*s;ctx.beginPath();ctx.moveTo(x,y-z);ctx.lineTo(x+z*.3,y-z*.3);ctx.lineTo(x+z,y);ctx.lineTo(x+z*.3,y+z*.3);ctx.lineTo(x,y+z);ctx.lineTo(x-z*.3,y+z*.3);ctx.lineTo(x-z,y);ctx.lineTo(x-z*.3,y-z*.3);ctx.closePath();ctx.fill()}}
@@ -131,13 +143,16 @@ let tt=ph.special?0:(ph.shade-3)/3*0.18;if(tt<0&&(ph.base[0]*.3+ph.base[1]*.59+p
   ctx.fillStyle="#d42a2a";ctx.strokeStyle="#222";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(430,72);ctx.quadraticCurveTo(470,20,540,32);ctx.quadraticCurveTo(515,50,512,72);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(471,74,43,9,-0.05,0,7);ctx.fill();ctx.stroke();
   ctx.beginPath();ctx.arc(543,31,9,0,7);ctx.fill();ctx.stroke();ctx.restore()}
+ if(c.surp==="pixel"){const pw=64,ph2=Math.round(64*H/W),sc=document.createElement("canvas");sc.width=pw;sc.height=ph2;sc.getContext("2d").drawImage(cv,0,0,pw,ph2);
+  ctx.globalCompositeOperation="source-over";ctx.imageSmoothingEnabled=false;ctx.drawImage(sc,0,0,pw,ph2,0,0,W,H)}
  return cv.toDataURL("image/jpeg",.88);
 }
-const pic=c=>IMG[c.id]||(IMG[c.id]=draw(c));
+const pic=c=>c.surp==="kam"?draw(c):(IMG[c.id]||(IMG[c.id]=draw(c)));
 
 /* Vyer */
 const INFO={H:"Kroppens färg. Kattens två alleler (färger) är en från varje förälder, och färgen blir ett snitt av dem.",K:"Färgen på ränder och fläckar, och på den andra halvan hos tvåfärgade katter. Ärvs som grundfärgen. Ligger den för nära grundfärgen ändras den så att den syns.",P:"T = randig, M = fläckig, B = tvåfärgad (halva katten i en färg och andra halvan i en annan, gränsen slumpas), S = enfärgad. Den första bokstaven i ordningen T, M, B, S visar sig. De andra kan gå vidare till ungarna.",S1:"Mönstrets storlek. g = grova ränder och stora fläckar, k = smala ränder och små fläckar. Fler g ger större mönster.",T1:"Mönstrets täthet. m = många, f = få. Fler m ger tätare ränder och fler fläckar.",N1:"Små gener som ljusar (h) eller mörkar (l) färgen. Fler h ger en ljusare katt och fler l en mörkare."};
 INFO.Z="Mycket sällsynt. s = äkta svart, v = äkta vit, n = vanlig. Två s ger helsvart och två v helvit. En s och en v ger en slumpad svart, vit eller grå katt. Anlaget uppstår sällan hos avlade ungar, lättare i vissa släkter, ärvs inte alltid vidare, och äkta svarta och vita katter får mindre kullar.";
+INFO.PW="Strumpor: W ger vita tassar. Ärvs dominant, så en W räcker.";INFO.TT="Vit svansspets: W ger en vit spets på svansen. Ärvs dominant.";
 INFO.S2=INFO.S1;INFO.T2=INFO.T1;INFO.N2=INFO.N1;INFO.N3=INFO.N1;
 const nm=c=>esc(c.name);
 const sexTxt=c=>c.sex==="female"?"Tjej":"Kille";
@@ -149,8 +164,8 @@ function helpBanner(){return !S.seenFaq&&S.view!=="faq"?`<div class="box" style=
 function banner(){if(S.note&&!S.note.id)return `<div class="box" style="background:#fff3b0;border-color:#d9b400"><b>${esc(S.note.text)}</b></div>`;const c=S.note&&byId(S.note.id);return c?`<div class="box" style="background:#fff3b0;border-color:#d9b400"><div class="cat" data-a="open" data-id="${c.id}"><img src="${pic(c)}" alt=""><div><b>${esc(S.note.text)}</b><br>Tryck för att se katten.</div></div></div>`:""}
 function found(){return S.disc}
 function record(c){const p=pheno(c),k=p.color+"|"+p.type;
- if(p.color!=="legend"){if(c.motherId)S.disc[k]="b";else if(!S.disc[k])S.disc[k]="u"}
- if(c.motherId){if(c.legend)S.bd[c.legend]=true;if(p.tb)S.bd[p.tb]=true;if(p.prim)S.bd[p.prim]=true;
+ if(p.color!=="legend"&&!["regnbåge","kameleont","pepparkaka"].includes(p.color)){if(c.motherId)S.disc[k]="b";else if(!S.disc[k])S.disc[k]="u"}
+ if(c.motherId){if(c.legend)S.bd[c.legend]=true;if(c.surp)S.bd["s_"+c.surp]=true;if(p.tb)S.bd[p.tb]=true;if(p.prim)S.bd[p.prim]=true;
   for(const q of S.proj)if(!q.done&&pmatch(q,c))q.done={id:c.id,name:c.name}}}
 function release(ids){for(const id of ids){const c=byId(id);if(!c)continue;S.gone[id]={name:c.name,sex:c.sex,color:pheno(c).color,motherId:c.motherId,fatherId:c.fatherId}}
  S.cats=S.cats.filter(c=>!ids.includes(c.id));S.proj.forEach(p=>p.cats=p.cats.filter(x=>!ids.includes(x.id)));
@@ -159,7 +174,7 @@ function repCat(color,type){
  const pa={Randig:"T",Fläckig:"M",Tvåfärgad:"B",Enfärgad:"S"}[type];
  const sp=color==="helsvart"?["s","s"]:color==="helvit"?["v","v"]:["n","n"];
  const hc=color==="helsvart"||color==="helvit"?"svart":color;
- return {id:"rep",g:{H:[hc,hc],K:[hc,hc],P:[pa,pa],S1:["g","k"],S2:["g","k"],T1:["m","f"],T2:["m","f"],N1:["h","l"],N2:["h","l"],N3:["h","l"],Z:sp},seed:(color+type).split("").reduce((a,ch)=>a*31+ch.charCodeAt(0)|0,7)};
+ return {id:"rep",g:{H:[hc,hc],K:[hc,hc],P:[pa,pa],S1:["g","k"],S2:["g","k"],T1:["m","f"],T2:["m","f"],N1:["h","l"],N2:["h","l"],N3:["h","l"],Z:sp,PW:["o","o"],TT:["o","o"]},seed:(color+type).split("").reduce((a,ch)=>a*31+ch.charCodeAt(0)|0,7)};
 }
 function repPic(color,type){const k="rep|"+color+"|"+type;return IMG[k]||(IMG[k]=draw(repCat(color,type)))}
 function silPic(){if(IMG.sil)return IMG.sil;const W=OUT.naturalWidth,H=OUT.naturalHeight,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);
@@ -174,6 +189,7 @@ function litterBadges(ks){const ph=ks.map(pheno),n=ks.length,out=[],u=a=>new Set
  if(Object.values(byC).some(a=>a.length>=4&&u(a)===4))out.push(["kEn","En av varje"]);
  if(n>=4&&u(col)===n&&u(ty)===n)out.push(["kPerf","Den perfekta blandningen"]);
  return out.filter(o=>!S.bd[o[0]]).map(o=>{S.bd[o[0]]=true;return o[1]})}
+function xmasCheck(){if(XM&&!S.bd.tre&&S.cats.filter(c=>pheno(c).color==="brun").length>=3){S.bd.tre=true;return "Tre gubbar! Nu har du tre bruna katter i huset, som i pepparkakssången. Ett julmärke är ditt."}return ""}
 function twinCheck(){const g={};for(const c of S.cats){const p=pheno(c),k=[p.color,p.type,p.shade,p.size,p.dens].join("|"),gt=Object.keys(GENES).map(x=>geno(c,x)).join(",");(g[k]=g[k]||new Set()).add(gt);if(g[k].size>1){S.bd.twins=true;return}}}
 function badges(){
  const D=S.disc,C=Object.keys(PAL),TY=["Enfärgad","Randig","Fläckig","Tvåfärgad"],has=(c,x)=>!!D[c+"|"+x],g=[],k=[],j=[];
@@ -192,15 +208,17 @@ function badges(){
  for(const n of ["Findus","Katten Jansson"])g.push([S.bd[n]?"Legend: "+n:"Hemligt märke",!!S.bd[n],"Något mycket, mycket sällsynt."]);
  for(const n of ["Guldkatten","Månkatten"])if(S.bd[n])g.push(["Legend: "+n,true,""]);
  k.push(["Regnbågsfamiljen",!!S.bd.kRegn,"En kull med minst 4 olika färger."],["Mönsterlotteriet",!!S.bd.kLott,"En kull där alla fyra mönster finns."],["Fyrtal",!!S.bd.kFyr,"En kull med fyra ungar med exakt samma utseende."],["En av varje",!!S.bd.kEn,"En kull med fyra ungar i samma färg men olika mönster."],["Den perfekta blandningen",!!S.bd.kPerf,"En kull där alla ungar har olika färg och mönster."]);
+ const s=[];for(const a of [["olika","Olikögd"],["pixel","Pixelkatt"],["regn","Regnbågskatt"],["kam","Kameleont"]])s.push([S.bd["s_"+a[0]]?"Överraskning: "+a[1]:"Hemligt märke",!!S.bd["s_"+a[0]],"Något oväntat i en kull."]);
+ j.push([S.bd.s_pepp?"Julöverraskning: Pepparkakskatten":"Hemligt julmärke",!!S.bd.s_pepp,"Något som bara dyker upp i juletid."],[S.bd.tre?"Tre gubbar":"Hemligt julmärke",!!S.bd.tre,"Något som hör julen till."]);
  const sa=!!S.bd["Santas little helper"];j.push([sa?"Legend: Santas little helper":"Hemligt julmärke",sa,"Något som bara dyker upp i juletid."]);
- return {g,k,j}}
+ return {g,k,s,j}}
 function bookView(){const f=found(),types=["Enfärgad","Tvåfärgad","Randig","Fläckig"];
  const n=Object.keys(f).length,b=Object.values(f).filter(v=>v==="b").length,sw={helsvart:"#000",helvit:"#fff"};
  const book=`<div class="box" style="border:3px solid #2f6b9e"><h2 class="hd hd-book">Upptäckarbok</h2><p class="small"><span style="border:2px dashed #d9a400;background:#fff8d6;padding:1px 6px">Upptäckt</span> du har haft en katt med utseendet. <span style="border:3px solid #2e8b2e;background:#dff3d8;padding:1px 6px"><b>Bekräftad</b></span> du har avlat fram en kattunge med utseendet. Grå siluett: ännu inte funnen. Hittills ${n} av 56 upptäckta och ${b} bekräftade.</p>
  <div style="overflow-x:auto"><table><tr><th>Färg</th>${types.map(x=>`<th>${x}</th>`).join("")}</tr>${ALLC().map(c=>`<tr><td><span style="display:inline-block;width:12px;height:12px;background:${sw[c]||PAL[c]};border:1px solid #000"></span> ${c}</td>${types.map(x=>{const s=f[c+"|"+x];const st=s==="b"?"border:3px solid #2e8b2e;background:#dff3d8":s==="u"?"border:2px dashed #d9a400;background:#fff8d6":"border:2px solid #c9c9c9;background:#eee";
   return `<td style="${st};text-align:center;padding:3px"><img src="${s?repPic(c,x):silPic()}" style="width:80px;height:auto;display:block;margin:0 auto" alt=""><div class="small">${s==="b"?"<b>Bekräftad</b>":s==="u"?"Upptäckt":"Okänd"}</div></td>`}).join("")}</tr>`).join("")}</table></div></div>`;
  const B=badges(),gr=l=>`<div class="badges">${l.map(x=>`<div class="badge${x[1]?" got":""}"><b>${x[0]}</b><br><span class="small">${x[1]?"Uppnått!":x[2]}</span></div>`).join("")}</div>`;
- const bad=`<div class="box" style="border:3px solid #b8860b"><h2 class="hd hd-badge">Märken</h2><h3 class="sub">Katter och genetik</h3>${gr(B.g)}<h3 class="sub">Kullar</h3>${gr(B.k)}${XM||B.j[0][1]?`<h3 class="sub">Jul</h3>${gr(B.j)}`:""}</div>`;
+ const bad=`<div class="box" style="border:3px solid #b8860b"><h2 class="hd hd-badge">Märken</h2><h3 class="sub">Katter och genetik</h3>${gr(B.g)}<h3 class="sub">Kullar</h3>${gr(B.k)}<h3 class="sub">Överraskningar</h3>${gr(B.s)}${XM||B.j.some(x=>x[1])?`<h3 class="sub">Jul</h3>${gr(B.j)}`:""}</div>`;
  return book+bad+logView()}
 const pmatch=(p,c)=>(!p.tt||pheno(c).type===p.tt)&&(!p.tc||pheno(c).color===p.tc);
 function projCard(p){
@@ -274,7 +292,7 @@ function fill(){
  let h=`<div class="small">Du har ${S.cats.length} av ${MAX} katter (${favs} favoriter). Visar ${show.length} av ${l.length}.</div>
  <p><button class="btn" data-a="mkmode">${S.mkm?"Klar med markering":"Markera flera"}</button>${S.mkm?` <button class="btn" data-a="mkall">Markera alla som visas</button> <button class="btn" data-a="relMk">${S.rel==="mk"?"Säker? Släpp "+mkn+" för alltid":"Släpp markerade ("+mkn+")"}</button>`:""}</p>`;
  h+=show.length?show.map(c=>{const p=pheno(c),tag=cnt[p.color+"|"+p.type]===1?` <span class="small">[Ensam i sitt slag]</span>`:"";
-  const inner=`${S.pics?`<img src="${pic(c)}" alt="">`:""}<div><b>${c.fav?"★ ":""}${nm(c)}</b>${tag}${c.legend?" <span class=\"small\">[Legend]</span>":""}${p.prim?" <span class=\"small\"><b>["+pl(p)+"]</b></span>":""}<br>${sexTxt(c)}<br>${desc(c)}</div>`;
+  const inner=`${S.pics?`<img src="${pic(c)}" alt="">`:""}<div><b>${c.fav?"★ ":""}${nm(c)}</b>${tag}${c.legend?" <span class=\"small\">[Legend]</span>":""}${p.prim?" <span class=\"small\"><b>["+pl(p)+"]</b></span>":""}${c.surp?" <span class=\"small\"><b>["+SURP[c.surp]+"]</b></span>":""}<br>${sexTxt(c)}<br>${desc(c)}</div>`;
   return S.mkm?`<div class="cat${c.legend?" leg":""}"><input type="checkbox" id="sl_${c.id}"${S.mk[c.id]?" checked":""}>${inner}</div>`:`<div class="cat${c.legend?" leg":""}" data-a="open" data-id="${c.id}">${inner}</div>`}).join(""):"Inga katter matchar filtret.";
  if(l.length>show.length)h+=`<p><button class="btn" data-a="more">Visa fler</button></p>`;
  document.getElementById("grid").innerHTML=h;
@@ -289,10 +307,11 @@ function mateView(){
  ${S.finds.length?`<div class="box" style="background:#fff3b0;border-color:#d9b400"><b>Nytt fynd i Upptäckarboken!</b><br>${S.finds.join(" &middot; ")}</div>`:""}${pendBox()}`}
 function confetti(){const cols=["#f2b800","#e0301e","#2f7bff","#2fc23a","#a03cff","#ff62b0"];let h="";
  for(let i=0;i<50;i++)h+=`<i style="left:${Math.random()*100}%;background:${cols[i%6]};animation-delay:${(Math.random()*1.2).toFixed(2)}s;animation-duration:${(2+Math.random()*1.5).toFixed(2)}s"></i>`;return h}
+function surpBanner(){return S.pend.filter(c=>c.surp).map(c=>`<div class="legbox" style="background:linear-gradient(135deg,#dff0ff,#ffe0f5);border-color:#7a6ad8"><div style="font-size:20px;font-weight:bold">Överraskning!</div>${esc(c.name)} är en ${SURP[c.surp]}.</div>`).join("")}
 function legBanner(){const l=S.pend.find(c=>c.legend);return l?`<div class="legbox"><div class="conf">${S.cel?confetti():""}</div><div style="font-size:22px;font-weight:bold">Legendarisk katt!</div>${esc(l.legend)} har fötts i din kull.</div>`:""}
 function pendBox(){if(!S.pend.length)return "";const free=MAX-S.cats.length,n=S.pend.filter(c=>S.chk[c.id]).length,cnt={};
  for(const c of S.cats){const p=pheno(c);cnt[p.color+"|"+p.type]=1}
- return `${legBanner()}<h2>Ny kull: välj vilka du vill behålla</h2><div class="box"><p class="small">Du har ${free} lediga platser. Katter du inte bockar i släpps när du bekräftar. Alla utseenden räknas ändå som upptäckta.</p><div class="litter">${S.pend.map(c=>{const p=pheno(c);return `<div${c.legend?' class="leg"':""}><img src="${pic(c)}" alt=""><label><input type="checkbox" id="kp_${c.id}"${S.chk[c.id]?" checked":""}> <b>${nm(c)}</b></label><br>${sexTxt(c)}, ${desc(c)}${c.legend?"<br><b>Legendarisk katt!</b>":""}${pheno(c).prim?"<br><b>"+pl(pheno(c))+": "+pheno(c).prim+"</b>":""}${c.isNew?"<br><b>Nytt fynd</b>":""}${!cnt[p.color+"|"+p.type]?'<br><span class="small">Ingen i samlingen har det här utseendet</span>':""}</div>`}).join("")}</div>
+ return `${legBanner()}${surpBanner()}<h2>Ny kull: välj vilka du vill behålla</h2><div class="box"><p class="small">Du har ${free} lediga platser. Katter du inte bockar i släpps när du bekräftar. Alla utseenden räknas ändå som upptäckta.</p><div class="litter">${S.pend.map(c=>{const p=pheno(c);return `<div${c.legend?' class="leg"':""}><img src="${pic(c)}" alt=""><label><input type="checkbox" id="kp_${c.id}"${S.chk[c.id]?" checked":""}> <b>${nm(c)}</b></label><br>${sexTxt(c)}, ${desc(c)}${c.legend?"<br><b>Legendarisk katt!</b>":""}${pheno(c).prim?"<br><b>"+pl(pheno(c))+": "+pheno(c).prim+"</b>":""}${c.isNew?"<br><b>Nytt fynd</b>":""}${!cnt[p.color+"|"+p.type]?'<br><span class="small">Ingen i samlingen har det här utseendet</span>':""}</div>`}).join("")}</div>
  <p><button class="btn" data-a="keepAll">Markera alla</button> <button class="btn" data-a="keep"${n>free?" disabled":""}>Bekräfta (behåll ${n}, släpp ${S.pend.length-n})</button> ${n>free?`<span class="small">För många markerade. Det finns ${free} lediga platser.</span>`:""}</p></div>`}
 function findView(){
  const c=byId(S.fc),types=["Enfärgad","Tvåfärgad","Randig","Fläckig"];
@@ -316,7 +335,7 @@ function catView(c){
  return `<p><span class="lnk" data-a="view" data-v="list">&laquo; Tillbaka</span></p><div class="box">
  <img class="big${c.legend?" leg":""}" src="${pic(c)}" alt="">
  <h2>${nm(c)}${c.legend?" (Legend)":""}</h2><div class="row"><input type="text" id="rn" value="${esc(c.name)}"><button class="btn" data-a="rename" data-id="${c.id}">Byt namn</button></div>
- <p>${sexTxt(c)}. Född ${c.bornAt.slice(0,10)}.<br>Färg: ${p.color}. Typ: ${p.type}.${p.prim?`<br><b>${pl(p)}: ${p.prim}</b>`:""}</p>
+ <p>${sexTxt(c)}. Född ${c.bornAt.slice(0,10)}.<br>Färg: ${p.color}. Typ: ${p.type}.${p.prim?`<br><b>${pl(p)}: ${p.prim}</b>`:""}${p.paws||p.tip?`<br>Särdrag: ${[p.paws&&"strumpor",p.tip&&"vit svansspets"].filter(Boolean).join(", ")}`:""}${c.surp?`<br><b>Överraskning: ${SURP[c.surp]}</b>`:""}</p>
  <button class="btn" data-a="mateWith" data-id="${c.id}">Para den här katten</button> <button class="btn" data-a="findFor" data-id="${c.id}">Hitta partner</button> <button class="btn" data-a="fav" data-id="${c.id}">${c.fav?"Ta bort stjärna":"Markera med stjärna"}</button> <button class="btn" data-a="relOne" data-id="${c.id}">${S.rel===c.id?"Säker? Släpp för alltid":"Släpp katten"}</button>
  <p>Lägg i projekt: <select id="pj">${S.proj.length?S.proj.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join(""):"<option value=\"\">Inga projekt än</option>"}</select> <button class="btn" data-a="toProj" data-id="${c.id}">Lägg till</button></p>
  <p><span class="lnk" data-a="genes">${S.genes?"Dölj gener":"Visa gener"}</span></p>
@@ -328,14 +347,14 @@ document.addEventListener("click",e=>{
  const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a,id=t.dataset.id;
  if(a==="view"){if(t.dataset.v==="faq"){S.seenFaq=true;save()}S.view=t.dataset.v;S.reset=false;S.note=null;S.rel=false;S.bkmsg="";S.bkc=false}
  else if(a==="open"){S.note=null;S.rel=false;S.sel=id;S.view="cat";window.scrollTo(0,0)}
- else if(a==="add"){if(S.cats.length>=MAX){S.note={text:"Du har inga lediga platser. Släpp några katter först."}}else{const c=founder(Math.random()<.5?"female":"male");S.cats.push(c);record(c);twinCheck();S.note={id:c.id,text:"En ny katt dök upp: "+c.name+" ("+desc(c)+")"};save()}window.scrollTo(0,0)}
+ else if(a==="add"){if(S.cats.length>=MAX){S.note={text:"Du har inga lediga platser. Släpp några katter först."}}else{const c=founder(Math.random()<.5?"female":"male");S.cats.push(c);record(c);twinCheck();S.note={id:c.id,text:"En ny katt dök upp: "+c.name+" ("+desc(c)+")"};const xm=xmasCheck();if(xm)S.note.text+=" "+xm;save()}window.scrollTo(0,0)}
  else if(a==="more")S.lim+=12;
  else if(a==="mkmode"){S.mkm=!S.mkm;S.mk={};S.rel=false}
  else if(a==="mkall"){vis().slice(0,S.lim).forEach(c=>S.mk[c.id]=true);S.rel=false}
  else if(a==="relMk"){const ids=Object.keys(S.mk).filter(k=>S.mk[k]);if(!ids.length)return;if(S.rel!=="mk")S.rel="mk";else{release(ids);S.mk={};S.rel=false;S.note={text:ids.length+" katter släpptes."}}}
  else if(a==="relOne"){if(S.rel!==id)S.rel=id;else{release([id]);S.rel=false;S.view="list";S.note={text:"Katten släpptes."}}}
  else if(a==="keepAll"){const all=S.pend.every(c=>S.chk[c.id]);S.pend.forEach(c=>S.chk[c.id]=!all)}
- else if(a==="keep"){const kp=S.pend.filter(c=>S.chk[c.id]);if(kp.length>MAX-S.cats.length)return;kp.forEach(c=>S.cats.push(c));S.note={text:"Du behöll "+kp.length+" av "+S.pend.length+" katter."};S.pend=[];S.chk={};twinCheck();save()}
+ else if(a==="keep"){const kp=S.pend.filter(c=>S.chk[c.id]);if(kp.length>MAX-S.cats.length)return;kp.forEach(c=>S.cats.push(c));S.note={text:"Du behöll "+kp.length+" av "+S.pend.length+" katter."};S.pend=[];S.chk={};twinCheck();const xm=xmasCheck();if(xm)S.note.text+=" "+xm;save()}
  else if(a==="fav"){const c=byId(id);c.fav=!c.fav;save()}
  else if(a==="toProj"){const v=document.getElementById("pj").value,p=S.proj.find(x=>x.id===v);if(p){if(!p.cats.find(x=>x.id===id))p.cats.push({id,note:""});S.note={id,text:"Lades till i projektet "+p.name};save()}}
  else if(a==="newProj"){const nmv=document.getElementById("pnm").value.trim()||"Projekt "+(S.proj.length+1);S.proj.push({id:"p"+Date.now(),name:nmv,tt:document.getElementById("ptt").value,tc:document.getElementById("ptc").value,cats:[]});save()}
@@ -361,10 +380,14 @@ document.addEventListener("click",e=>{
  else if(a==="mateWith"){const c=byId(id);if(c.sex==="female")S.m=id;else S.f=id;S.view="mate"}
  else if(a==="breed"){const m=byId(S.m),f=byId(S.f);if(!m||!f||S.pend.length||S.cats.length>=MAX)return;const rare=pheno(m).tb||pheno(f).tb,n=rare?1+Math.floor(Math.random()*3):2+Math.floor(Math.random()*4),before={...S.disc};S.pend=[];S.chk={};
   const shh=x=>[...m.g.H,...f.g.H].filter(a=>a===x).length/4,qs=shh("svart")>=.5,qv=shh("kräm")>=.5,bs=qs?Math.min(.15,.003*S.pit.s):0,bv=qv?Math.min(.15,.003*S.pit.v):0;
-  for(let i=0;i<n;i++){const k=kitten(m,f,bs,bv);const x=Math.random();if(XM&&pheno(m).color==="röd"&&pheno(f).color==="röd"&&Math.random()<.03)k.legend="Santas little helper";else if(x<.0001)k.legend=x<.00005?"Guldkatten":"Månkatten";else if(x<.001)k.legend=x<.00055?"Findus":"Katten Jansson";if(k.legend)k.name=k.legend;const p=pheno(k);k.isNew=!k.legend&&!S.disc[p.color+"|"+p.type];S.pend.push(k);record(k)}
+  for(let i=0;i<n;i++){const k=kitten(m,f,bs,bv);const x=Math.random();if(XM&&pheno(m).color==="röd"&&pheno(f).color==="röd"&&Math.random()<.03)k.legend="Santas little helper";else if(x<.0001)k.legend=x<.00005?"Guldkatten":"Månkatten";else if(x<.001)k.legend=x<.00055?"Findus":"Katten Jansson";if(k.legend)k.name=k.legend;
+  else{const y=Math.random();
+   if(XM&&pheno(m).color==="brun"&&pheno(f).color==="brun"&&Math.random()<.05){k.surp="pepp";k.name="Pepparkaka"}
+   else if(y<.008)k.surp="olika";else if(y<.013)k.surp="pixel";else if(y<.017)k.surp="regn";else if(y<.020)k.surp="kam"}const p=pheno(k);k.isNew=!k.legend&&!S.disc[p.color+"|"+p.type];S.pend.push(k);record(k)}
   if(S.pend.some(k=>pheno(k).tb==="svart"))S.pit.s=0;else if(qs)S.pit.s++;if(S.pend.some(k=>pheno(k).tb==="vit"))S.pit.v=0;else if(qv)S.pit.v++;
   S.cel=S.pend.some(c=>c.legend);const after=S.disc;S.finds=Object.keys(after).filter(k=>after[k]!==before[k]).map(k=>k.replace("|",", ").toLowerCase());
   litterBadges(S.pend).forEach(x=>S.finds.push("Kullmärke: "+x));
+  S.pend.filter(c=>c.surp).forEach(c=>S.finds.push("Överraskning: "+SURP[c.surp]));
   S.log.push({t:new Date().toISOString(),m:m.name,f:f.name,kids:S.pend.map(c=>c.name+" ("+desc(c)+")"),fin:S.finds});save()}
  else if(a==="reset"){if(!S.reset){S.reset=true}else{S.cats=[];S.n=0;IMG={};S.litter=[];S.proj=[];S.log=[];S.finds=[];S.note=null;S.pend=[];S.chk={};S.gone={};S.disc={};S.bd={};S.pit={s:0,v:0};S.reset=false;seed();save()}}
  render();
