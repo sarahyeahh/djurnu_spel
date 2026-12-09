@@ -24,8 +24,8 @@ let S={pit:{s:0,v:0},seenFaq:false,ps:{},pend:[],chk:{},gone:{},disc:{},bd:{},li
 let IMG={},MASK=null,OUT=null;
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function save(){try{localStorage.setItem("djurnu-prototyp-v1",JSON.stringify({cats:S.cats,n:S.n,log:S.log,proj:S.proj,pend:S.pend,gone:S.gone,disc:S.disc,bd:S.bd,faq:S.seenFaq,pit:S.pit,rv:2}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem("djurnu-prototyp-v1")||"null");if(d&&d.cats&&d.cats.length){S.cats=d.cats;S.n=d.n;S.log=d.log||[];S.proj=d.proj||[];S.pend=d.pend||[];S.gone=d.gone||{};S.disc=d.disc||{};S.bd=d.bd||{};S.pit=d.pit||{s:0,v:0};if(d.rv!==2){["röd","gul","blå"].forEach(x=>delete S.bd[x])}S.seenFaq=d.faq!==undefined?d.faq:true;S.cats.forEach(c=>{for(const k in GENES)if(!c.g[k])c.g[k]=[randAllele(k),randAllele(k)]});S.cats.forEach(record);twinCheck();return true}}catch(e){}return false}
+function save(){try{localStorage.setItem("djurnu-prototyp-v1",JSON.stringify({cats:S.cats,n:S.n,log:S.log,proj:S.proj,pend:S.pend,gone:S.gone,disc:S.disc,bd:S.bd,faq:S.seenFaq,pit:S.pit,rv:2,sf:2}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem("djurnu-prototyp-v1")||"null");if(d&&d.cats&&d.cats.length){S.cats=d.cats;S.n=d.n;S.log=d.log||[];S.proj=d.proj||[];S.pend=d.pend||[];S.gone=d.gone||{};S.disc=d.disc||{};S.bd=d.bd||{};S.pit=d.pit||{s:0,v:0};if(d.sf!==2){S.cats.concat(S.pend).forEach(c=>{if(c.g){c.g.PW=["o","o"];c.g.TT=["o","o"]}})}if(d.rv!==2){["röd","gul","blå"].forEach(x=>delete S.bd[x])}S.seenFaq=d.faq!==undefined?d.faq:true;S.cats.forEach(fillGenes);S.cats.forEach(record);twinCheck();return true}}catch(e){}return false}
 const byId=id=>S.cats.find(c=>c.id===id);
 
 /* Genetik */
@@ -64,6 +64,7 @@ function founder(sex){const g={};for(const k in GENES)g[k]=[randAllele(k),randAl
 function pickName(sex){const l=sex==="female"?FN:MN;const used=S.cats.map(c=>c.name).concat(S.pend.map(c=>c.name));const free=l.filter(n=>!used.includes(n));
  return free.length?free[Math.floor(Math.random()*free.length)]:l[Math.floor(Math.random()*l.length)]+" "+(S.n+1)}
 function mk(sex,g,m,f){S.n++;return {id:"c"+S.n,name:pickName(sex),sex,g,seed:Math.floor(Math.random()*2147483647),motherId:m,fatherId:f,bornAt:new Date(Date.now()+S.n).toISOString()}}
+function fillGenes(c){for(const k in GENES)if(!c.g[k])c.g[k]=(k==="PW"||k==="TT")?["o","o"]:[randAllele(k),randAllele(k)]}
 function inherit(m,f,bs=0,bv=0){const g={};for(const k in GENES)g[k]=[m.g[k][Math.random()<.5?0:1],f.g[k][Math.random()<.5?0:1]];
  const sh=x=>[...m.g.H,...f.g.H].filter(a=>a===x).length/4,ps=.0005+.03*sh("svart"),pv=.0005+.03*sh("kräm");
  g.Z=g.Z.map(a=>{if(a==="n"){const q=Math.random();return q<ps?"s":q<ps+pv?"v":"n"}return Math.random()<.9?a:"n"});
@@ -233,7 +234,7 @@ function projView(){const o=(v,x)=>`<option value="${v}">${x}</option>`;
 function logStats(){const kids=S.log.reduce((s,e)=>s+e.kids.length,0),leg=S.log.reduce((s,e)=>s+e.kids.filter(k=>["Findus (","Katten Jansson (","Guldkatten (","Månkatten (","Santas little helper ("].some(n=>k.startsWith(n))).length,0);
  return S.log.length?`<p class="small"><b>Statistik:</b> ${S.log.length} kullar och ${kids} födda ungar, varav ${leg} legendariska. Kullar från innan dagboken fanns räknas inte med.</p>`:""}
 function logView(){return `<details class="box"><summary style="cursor:pointer"><b>Avelsdagbok</b> <span class="small">(${S.log.length} parningar)</span></summary>${logStats()}${S.log.length?[...S.log].reverse().map(e=>`<p><b>${e.t.slice(0,10)}</b> ${esc(e.m)} och ${esc(e.f)} fick ${e.kids.length} ungar: ${e.kids.map(esc).join(", ")}.${e.fin.length?`<br><b>Nytt fynd:</b> ${e.fin.join(", ")}`:""}</p>`).join(""):"Inga parningar än."}</details>`}
-function exportCode(){return "DJURNU1:"+btoa(unescape(encodeURIComponent(JSON.stringify({cats:S.cats,n:S.n,log:S.log,proj:S.proj,pend:S.pend,gone:S.gone,disc:S.disc,bd:S.bd,pit:S.pit}))))}
+function exportCode(){return "DJURNU1:"+btoa(unescape(encodeURIComponent(JSON.stringify({cats:S.cats,n:S.n,log:S.log,proj:S.proj,pend:S.pend,gone:S.gone,disc:S.disc,bd:S.bd,pit:S.pit,sf:2}))))}
 function backupView(){return `<div class="box"><h2 style="margin-top:0">Säkerhetskopia</h2>
  <p>Spara koden nedan på ett säkert ställe, till exempel i en anteckningsapp eller i ett mejl till dig själv. Klistra in den längre ner för att få tillbaka katterna, till exempel på en annan enhet.</p>
  <p><b>Spara</b></p><textarea id="bk" readonly rows="5" style="width:100%">${exportCode()}</textarea>
@@ -368,8 +369,8 @@ document.addEventListener("click",e=>{
   if(!S.bkc){S.bkc=true;S.bkmsg=""}
   else{try{if(!v.startsWith("DJURNU1:"))throw 0;const d=JSON.parse(decodeURIComponent(escape(atob(v.slice(8)))));if(!d||!Array.isArray(d.cats))throw 0;
    S.cats=d.cats;S.n=d.n||d.cats.length;S.log=d.log||[];S.proj=d.proj||[];S.pend=d.pend||[];S.gone=d.gone||{};S.disc=d.disc||{};S.bd=d.bd||{};
-   S.cats.forEach(c=>{for(const k in GENES)if(!c.g[k])c.g[k]=[randAllele(k),randAllele(k)]});S.cats.forEach(record);
-   IMG={};S.pit=d.pit||{s:0,v:0};S.chk={};S.mk={};S.m="";S.f="";S.fc="";S.bi="";S.bkc=false;S.bkmsg="Dina katter är återställda.";save()}
+   S.cats.forEach(fillGenes);S.cats.forEach(record);
+   IMG={};if(d.sf!==2){S.cats.concat(S.pend).forEach(c=>{if(c.g){c.g.PW=["o","o"];c.g.TT=["o","o"]}})}S.pit=d.pit||{s:0,v:0};S.chk={};S.mk={};S.m="";S.f="";S.fc="";S.bi="";S.bkc=false;S.bkmsg="Dina katter är återställda.";save()}
   catch(e){S.bkc=false;S.bkmsg="Koden gick inte att läsa. Kontrollera att du kopierat hela koden."}}}
  else if(a==="hideHelp"){S.seenFaq=true;save()}
  else if(a==="findFor"){S.fc=id;S.view="find"}
