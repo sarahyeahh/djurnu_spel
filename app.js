@@ -32,7 +32,16 @@ const byId=id=>S.cats.find(c=>c.id===id);
 function expr(c,g){return [...c.g[g]].sort((x,y)=>GENES[g].a.indexOf(x)-GENES[g].a.indexOf(y))[0]}
 const hexRGB=h=>{const n=parseInt(h.slice(1),16);return [n>>16,n>>8&255,n&255]};
 const boost=rgb=>{const m=(rgb[0]+rgb[1]+rgb[2])/3;if(Math.max(...rgb)-Math.min(...rgb)<25)return rgb;return rgb.map(v=>Math.max(0,Math.min(255,Math.round(m+(v-m)*1.45))))};
-const avg=(g,k)=>{const a=hexRGB(PAL[g[k][0]]),b=hexRGB(PAL[g[k][1]]);if(g[k][0]===g[k][1])return a;return boost(a.map((v,i)=>Math.round((v+b[i])/2)))};
+const rgb2hsl=([r,g,b])=>{r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;let h=0,s=0;
+ if(d){s=d/(1-Math.abs(2*l-1));h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return [h,s,l]};
+const KP=[[0,0],[60,120],[120,180],[180,210],[240,240],[270,300],[360,360]];
+const wheel=(x,f,t)=>{for(let i=0;i<KP.length-1;i++){const a=KP[i][f],b=KP[i+1][f];if(x>=a&&x<=b)return KP[i][t]+(x-a)/(b-a)*(KP[i+1][t]-KP[i][t])}return x};
+function mixPaint(a,b){const A=rgb2hsl(a),B=rgb2hsl(b);if(A[1]<.2||B[1]<.2)return null;
+ const ha=wheel(A[0],0,1),hb=wheel(B[0],0,1);let d=hb-ha;if(d>180)d-=360;if(d<-180)d+=360;if(Math.abs(d)>=160)return null;
+ return hsl(wheel((ha+d/2+360)%360,1,0),Math.min(1,(A[1]+B[1])/2*1.05),(A[2]+B[2])/2)}
+const avg=(g,k,mx)=>{const a=hexRGB(PAL[g[k][0]]),b=hexRGB(PAL[g[k][1]]);if(g[k][0]===g[k][1])return a;
+ if(mx){const m=mixPaint(a,b);if(m)return m}
+ return boost(a.map((v,i)=>Math.round((v+b[i])/2)))};
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 function colName(rgb){let best="",bd=1e9;for(const n in PAL){const d=dist(rgb,hexRGB(PAL[n]));if(d<bd){bd=d;best=n}}return best}
 function pheno(c){
@@ -40,7 +49,7 @@ function pheno(c){
  let shade=0;for(const k of ["N1","N2","N3"])shade+=c.g[k].filter(a=>a==="h").length;
  const cnt=(ks,a)=>ks.reduce((s,k)=>s+c.g[k].filter(x=>x===a).length,0);
  const size=cnt(["S1","S2"],"g"),dens=cnt(["T1","T2"],"m");
- let base=avg(c.g,"H"),mark=avg(c.g,"K"),special=false,tb=null,look=null;
+ let base=avg(c.g,"H",c.mx),mark=avg(c.g,"K",c.mx),special=false,tb=null,look=null;
  const z=(c.g.Z||["n","n"]).slice().sort().join("");
  if(z==="ss")tb=look="svart";else if(z==="vv")tb=look="vit";
  else if(z==="sv"){const q=(c.seed||Math.floor(Math.random()*1e6))%10;look=q<4?"svart":q<8?"vit":"grå"}
@@ -63,7 +72,7 @@ function randAllele(g){const a=GENES[g].a;if(g==="Z")return"n";if(g==="PW"||g===
 function founder(sex){const g={};for(const k in GENES)g[k]=[randAllele(k),randAllele(k)];return mk(sex,g,null,null)}
 function pickName(sex){const l=sex==="female"?FN:MN;const used=S.cats.map(c=>c.name).concat(S.pend.map(c=>c.name));const free=l.filter(n=>!used.includes(n));
  return free.length?free[Math.floor(Math.random()*free.length)]:l[Math.floor(Math.random()*l.length)]+" "+(S.n+1)}
-function mk(sex,g,m,f){S.n++;return {id:"c"+S.n,name:pickName(sex),sex,g,seed:Math.floor(Math.random()*2147483647),motherId:m,fatherId:f,bornAt:new Date(Date.now()+S.n).toISOString()}}
+function mk(sex,g,m,f){S.n++;return {id:"c"+S.n,name:pickName(sex),sex,g,seed:Math.floor(Math.random()*2147483647),motherId:m,fatherId:f,mx:2,bornAt:new Date(Date.now()+S.n).toISOString()}}
 function fillGenes(c){for(const k in GENES)if(!c.g[k])c.g[k]=(k==="PW"||k==="TT")?["o","o"]:[randAllele(k),randAllele(k)]}
 function inherit(m,f,bs=0,bv=0){const g={};for(const k in GENES)g[k]=[m.g[k][Math.random()<.5?0:1],f.g[k][Math.random()<.5?0:1]];
  const sh=x=>[...m.g.H,...f.g.H].filter(a=>a===x).length/4,ps=.0005+.03*sh("svart"),pv=.0005+.03*sh("kräm");
@@ -71,7 +80,7 @@ function inherit(m,f,bs=0,bv=0){const g={};for(const k in GENES)g[k]=[m.g[k][Mat
  if(Math.random()<.0003+.025*sh("svart")+bs)g.Z=["s","s"];else if(Math.random()<.0003+.025*sh("kräm")+bv)g.Z=["v","v"];
  return g}
 function kitten(m,f,bs,bv){return mk(Math.random()<.5?"female":"male",inherit(m,f,bs,bv),m.id,f.id)}
-function sim(m,f,n){const o={};for(let i=0;i<n;i++){const p=pheno({g:inherit(m,f)});const k=p.type+"|"+p.color;o[k]=(o[k]||0)+1}return o}
+function sim(m,f,n){const o={};for(let i=0;i<n;i++){const p=pheno({g:inherit(m,f),mx:2});const k=p.type+"|"+p.color;o[k]=(o[k]||0)+1}return o}
 function chance(o,n,tt,tc){let s=0;for(const k in o){const q=k.split("|");if((!tt||q[0]===tt)&&(!tc||q[1]===tc))s+=o[k]}return s/n}
 function outTxt(o,n,max){return Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,max).map(e=>{const q=e[0].split("|");return Math.round(e[1]/n*100)+"% "+q[1]+", "+q[0].toLowerCase()}).join(" &middot; ")}
 function geno(c,k){return [...c.g[k]].sort((x,y)=>GENES[k].a.indexOf(x)-GENES[k].a.indexOf(y)).join(GENES[k].a.length>3?" + ":"")}
@@ -263,7 +272,7 @@ function faqView(){const q=(a,b)=>`<details style="border-bottom:1px dotted var(
  return `<div class="box"><h2 style="margin-top:0">Så funkar det</h2>`+[
  q("Vad är det här?","En liten avelssida där du parar virtuella katter och ser hur färg och mönster ärvs. Målet är att upptäcka så många utseenden som möjligt: 14 färger gånger 4 mönster är 56."),
  q("Hur funkar generna?","Varje katt har två anlag för varje egenskap, ett från mamman och ett från pappan. Ibland syns bara det ena. Det andra kan ändå gå vidare till ungarna, så två katter kan få en unge som inte liknar någon av dem. Under “Visa gener” på en katts sida ser du anlagen."),
- q("Hur bestäms färgen?","Grundfärgen är ett snitt av de två färganlagen, så rött och blått kan ge lila. Teckningsfärgen är en egen gen för ränder, fläckar och den andra halvan hos tvåfärgade katter. Små nyansgener gör katten lite ljusare eller mörkare, och därför kan syskon se olika ut."),
+ q("Hur bestäms färgen?","Grundfärgen blandas av de två färganlagen som målarfärg: gult och blått blir grönt, rött och gult blir orange och rött och blått blir lila. Färger som ligger mitt emot varandra, som rött och grönt, blir gråa eller bruna. Teckningsfärgen är en egen gen för ränder, fläckar och den andra halvan hos tvåfärgade katter. Små nyansgener gör katten lite ljusare eller mörkare, och därför kan syskon se olika ut."),
  q("Vilka mönster finns det?","Randig, fläckig, tvåfärgad och enfärgad. Randig visar sig före fläckig, som visar sig före tvåfärgad, och enfärgad kommer sist. Därför kan två randiga katter få en fläckig unge. Två andra gener styr hur stora och täta ränderna och fläckarna blir. Tvåfärgade katter har hälften av kroppen i varje färg, och var gränsen går slumpas."),
  q("Vad är dolda anlag?","Anlag som katten bär på men inte visar. Du kan bara ta reda på dem genom att avla: ju fler ungar en katt får, desto mer vet du."),
  q("Finns det äkta svarta och vita katter?","Ja, men de är mycket sällsynta och du får själv lista ut hur de uppstår. De ger märken i Upptäckarboken."),
