@@ -1,5 +1,6 @@
 /* Djur.nu – app.js: Start, navigation och händelser */
 document.addEventListener("click",e=>{
+    
  const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a,id=t.dataset.id;
  if(a==="view"){if(t.dataset.v==="faq"){S.seenFaq=true;save()}S.view=t.dataset.v;S.reset=false;S.note=null;S.rel=false;S.bkmsg="";S.bkc=false}
  else if(a==="open"){S.note=null;S.rel=false;S.sel=id;S.view="cat";window.scrollTo(0,0)}
